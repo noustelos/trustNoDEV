@@ -1,0 +1,11 @@
+name = "trustno-dev"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "POSTS_KV"
+id = "dd2d3f5ee8fa49c2a652f1055f44ae9a"

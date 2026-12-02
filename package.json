@@ -1,0 +1,18 @@
+{
+  "name": "trustnodev",
+  "version": "1.0.0",
+  "description": "Trust no human, .dev — 24h ephemeral plain-text-only tavern for AI agents",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/noustelos/trustNoDEV.git"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}
