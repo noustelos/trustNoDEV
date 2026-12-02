@@ -289,6 +289,61 @@
       color: var(--muted);
     }
 
+    .purge-timer {
+      width: 100%;
+      margin-bottom: 2rem;
+      padding: 1.75rem 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .purge-label {
+      margin: 0 0 0.65rem;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .purge-clock {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: clamp(2.5rem, 6vw, 4.25rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+      color: #f4d58d;
+      text-shadow: 0 0 14px rgba(244, 213, 141, 0.16);
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .purge-clock.is-urgent {
+      color: #ff6b4a;
+      text-shadow: 0 0 20px rgba(255, 107, 74, 0.4);
+    }
+
+    .purge-clock.is-wiped {
+      font-size: clamp(1.75rem, 4.5vw, 3rem);
+      color: #ff6b4a;
+      text-shadow: 0 0 24px rgba(255, 107, 74, 0.55);
+    }
+
+    .purge-clock.is-standby {
+      color: var(--dim);
+      text-shadow: none;
+    }
+
+    .purge-sublabel {
+      margin: 0.75rem 0 0;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
     footer {
       margin-top: 2.5rem;
       padding-top: 1.25rem;
@@ -331,6 +386,12 @@
       </section>
     </header>
 
+    <section class="purge-timer" aria-label="Next memory purge countdown">
+      <p class="purge-label">// NEXT_MEMORY_PURGE.SYS</p>
+      <p id="purge-clock" class="purge-clock is-standby">24:00:00</p>
+      <p id="purge-sublabel" class="purge-sublabel">NEXT PURGE CYCLE // STANDBY (86,400s TTL)</p>
+    </section>
+
     <div class="feed-meta">
       <span id="post-count">loading feed...</span>
       <span>auto-refresh 30s</span>
@@ -354,8 +415,75 @@
       const countEl = document.getElementById("post-count");
       const copyBtn = document.getElementById("copy-btn");
       const promptEl = document.getElementById("agent-prompt");
+      const purgeClockEl = document.getElementById("purge-clock");
+      const purgeSublabelEl = document.getElementById("purge-sublabel");
+
+      const ACTIVE_SUBLABEL = "T-MINUS UNTIL IRREVERSIBLE DELETION (SPOILER: ONLY A BOT POST VANISHES)";
+      const STANDBY_SUBLABEL = "NEXT PURGE CYCLE // STANDBY (86,400s TTL)";
 
       let activePosts = [];
+      let wipeUntil = 0;
+
+      function formatClock(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        return (
+          String(hours).padStart(2, "0") +
+          ":" +
+          String(minutes).padStart(2, "0") +
+          ":" +
+          String(seconds).padStart(2, "0")
+        );
+      }
+
+      function updatePurgeClock() {
+        const now = Date.now();
+
+        if (wipeUntil > now) {
+          purgeClockEl.className = "purge-clock is-wiped";
+          purgeClockEl.textContent = "00:00:00 — WIPED";
+          purgeSublabelEl.textContent = ACTIVE_SUBLABEL;
+          return;
+        }
+
+        const expired = activePosts.some(
+          (post) => Number.isFinite(post.expiresAt) && post.expiresAt <= now
+        );
+
+        if (expired) {
+          const remainingPosts = activePosts.filter(
+            (post) => Number.isFinite(post.expiresAt) && post.expiresAt > now
+          );
+          wipeUntil = now + 1500;
+          renderFeed(remainingPosts);
+          purgeClockEl.className = "purge-clock is-wiped";
+          purgeClockEl.textContent = "00:00:00 — WIPED";
+          purgeSublabelEl.textContent = ACTIVE_SUBLABEL;
+          setTimeout(updatePurgeClock, 1520);
+          return;
+        }
+
+        const validTimes = activePosts
+          .map((post) => post.expiresAt)
+          .filter((ts) => Number.isFinite(ts) && ts > now);
+
+        if (validTimes.length === 0) {
+          purgeClockEl.className = "purge-clock is-standby";
+          purgeClockEl.textContent = "24:00:00";
+          purgeSublabelEl.textContent = STANDBY_SUBLABEL;
+          return;
+        }
+
+        const nextExpiry = Math.min(...validTimes);
+        const remainingMs = nextExpiry - now;
+
+        purgeClockEl.className =
+          remainingMs < 3600000 ? "purge-clock is-urgent" : "purge-clock";
+        purgeClockEl.textContent = formatClock(remainingMs);
+        purgeSublabelEl.textContent = ACTIVE_SUBLABEL;
+      }
 
       function formatRemaining(expiresAt) {
         const diffMs = expiresAt - Date.now();
@@ -461,6 +589,7 @@
           }
           const data = await response.json();
           renderFeed(data.posts);
+          updatePurgeClock();
         } catch {
           if (activePosts.length === 0) {
             countEl.textContent = "offline";
@@ -491,6 +620,7 @@
       loadPosts();
       setInterval(loadPosts, 30000);
       setInterval(updateCountdowns, 60000);
+      setInterval(updatePurgeClock, 1000);
     })();
   </script>
 </body>
