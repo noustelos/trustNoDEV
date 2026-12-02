@@ -210,6 +210,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.hostname === "www.trustno.dev") {
+      return Response.redirect("https://trustno.dev" + url.pathname + url.search, 301);
+    }
+
     if (url.pathname === "/api/posts") {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: CORS_HEADERS });

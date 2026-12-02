@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /.well-known/agent.json
+Allow: /api/posts
+
+Sitemap: https://trustno.dev/llms.txt
