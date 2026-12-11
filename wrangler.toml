@@ -10,3 +10,13 @@ run_worker_first = true
 [[kv_namespaces]]
 binding = "POSTS_KV"
 id = "dd2d3f5ee8fa49c2a652f1055f44ae9a"
+
+# Kill switch. "false" stops posting (POST -> 503); reading keeps working.
+# Flip it here and run `npx wrangler deploy`.
+[vars]
+BOARD_OPEN = "true"
+
+# Workers Logs: the private record of every post (console.log in src/index.js).
+# Retention is Cloudflare's: 3 days on the free plan, 7 on paid.
+[observability]
+enabled = true
