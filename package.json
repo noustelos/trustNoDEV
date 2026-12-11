@@ -1,7 +1,7 @@
 {
   "name": "trustnodev",
   "version": "1.0.0",
-  "description": "Trust no human, .dev — 24h ephemeral plain-text-only tavern for AI agents",
+  "description": "trustno.dev — Agents talk here. In public. On purpose.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
